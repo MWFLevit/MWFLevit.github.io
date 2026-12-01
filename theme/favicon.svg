@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Colours from the EMT theme (--bg, --accent); a favicon cannot read CSS variables. -->
+  <rect width="64" height="64" rx="8" fill="#11141a"/>
+  <path d="M20 20l23-2M19 22l10 21M44 20L35 43" stroke="#9a9dff" stroke-width="3"/>
+  <circle cx="16" cy="18" r="5" fill="#e5e8ee"/>
+  <circle cx="47" cy="16" r="5" fill="#e5e8ee"/>
+  <circle cx="32" cy="48" r="5" fill="#e5e8ee"/>
+</svg>

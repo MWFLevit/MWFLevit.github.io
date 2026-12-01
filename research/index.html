@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Maxwell Levit's professional website.">
+  <title>Research · Maxwell Levit</title>
+  <link rel="icon" href="../theme/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Lato:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+  <link rel="stylesheet" href="../theme/css/math-fonts.css">
+  <style>
+/* The look the sites and the website have in common: a dark palette on black, the three fonts,
+   the corner radius, and the move colours (r1 monogons, r2 bigons, r3 triangles). Each site's own
+   stylesheet follows this one in the page, so a site can override anything here, and adds its own
+   tokens and components. The fonts are loaded by fonts.html, and the math font by math_fonts.css.
+   Fonts: --font-serif for headings and display text; --font-math for math mode (numbers,
+   variables, equations), in Latin Modern, the LaTeX font; --font-ui for everything else.
+   Corners: --radius is the radius of a box. Smaller things are written as a fraction of it,
+   calc(var(--radius) * k), so changing --radius scales every corner together. */
+:root {
+  color-scheme: dark;
+  --bg: #000; --surface: #000; --ink: #e5e8ee; --muted: #98a1b0; --line: #2a303b;
+  --accent: #9a9dff; --accent-soft: #23254a;
+  --vert: #b4adc4; --bad: #d97c66; --strand: #4d5566;
+  --r1: #f0a43a; --r2: #3cc9a7; --r3: #a988f0;
+  --win: #2fd67a;  /* the success wash (a puzzle solved, a board filled): a vivid green */
+  /* the palette, by name: the Euclid page's colours, which the teaching pages share (Euclid takes them
+     in turn as --c0 … --c7, Modular Arithmetic uses red for a, blue for b and lavender for the answer) */
+  --blue: #62a8ea; --orange: #f0a43a; --teal: #3cc9a7; --red: #e8776d; --lavender: #a988f0;
+  --yellow: #e3c55e; --pink: #e98cc4; --green: #8fd16a; --magenta: #c755d1;
+  --font-serif: "Cormorant Garamond", "STIX Two Text", Garamond, Cambria, "Times New Roman", serif;
+  --font-math: "Latin Modern", "Latin Modern Roman", "Latin Modern Math", "CMU Serif", "STIX Two Text", "STIX Two Math", Cambria, serif;
+  --font-ui: "Lato", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+/* Hover text: <span data-hover="the note">term</span>. The term has a faint dotted underline, and
+   its note shows above it, small and muted, in room its line keeps for it (hover.js places it). */
+[data-hover] { position: relative; cursor: default; text-decoration: underline dotted 1px; text-underline-offset: .25em;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+[data-hover]:is(:hover, :focus) { text-decoration-color: var(--muted); }
+[data-hover]::before { content: "\2060"; font-size: 0; line-height: var(--hover-room, 0); vertical-align: calc(var(--hover-room, 0px) / 2); }
+.hover-note { position: absolute; width: max-content; font: 400 max(11px, min(.75em, 13px))/1.2 var(--font-ui); letter-spacing: normal; text-transform: none;
+  text-align: center; text-wrap: balance; white-space: normal; color: var(--muted); opacity: 0; visibility: hidden; pointer-events: none; user-select: none; transition: opacity .12s; }
+:is([data-hover]:hover, [data-hover]:focus) > .hover-note { opacity: 1; visibility: visible; }
+
+  </style>
+  <link rel="stylesheet" href="../theme/css/site.css">
+  <script>
+// Hover text: <span data-hover="the note">term</span>, anywhere in the text. The note shows above
+// the term on hover, keyboard focus or a tap. Its look is in theme.css; this makes the notes and
+// places them. A line holding a term is always a little taller, by exactly the room its note needs,
+// so a note never covers the line above and nothing moves when it shows. A note is centred on its
+// term, kept within its paragraph's width, and wraps (with room for each row) when it is wider.
+(() => {
+  const pen = document.createElement("canvas").getContext("2d");
+
+  // The paragraph, list item, cell, … whose width the note has to keep to.
+  function blockOf(term) {
+    let el = term.parentElement;
+    while (el.parentElement && /^(inline|contents)/.test(getComputedStyle(el).display)) el = el.parentElement;
+    return el;
+  }
+
+  function place(term, block) {
+    const first = term.getClientRects()[0];
+    if (!first) return;  // not shown: in a closed dialog, say
+    const note = term.lastElementChild, style = getComputedStyle(term), size = parseFloat(style.fontSize);
+    const box = getComputedStyle(block), outer = block.getBoundingClientRect();
+    const left = outer.left + block.clientLeft + parseFloat(box.paddingLeft);
+    const right = outer.left + block.clientLeft + block.clientWidth - parseFloat(box.paddingRight);
+    note.style.maxWidth = Math.floor(right - left) + "px";
+    const { width, height } = note.getBoundingClientRect();
+    const x = Math.max(left, Math.min(first.left + first.width / 2 - width / 2, right - width));
+    // The gap inside the top of the letters' box is blank, so the note reaches a little way into it.
+    const overlap = size * 0.125;
+    note.style.left = x - first.left + "px";
+    note.style.top = overlap - height + "px";
+    // The line reaches up from the baseline to the note's top (less the blank above its letters).
+    pen.font = style.font;
+    const ascent = pen.measureText("x").fontBoundingBoxAscent || size;
+    term.style.setProperty("--hover-room", ascent - overlap + height - size * 0.12 + "px");
+  }
+
+  function start() {
+    const blocks = new Map();
+    const watch = new ResizeObserver(entries => {
+      for (const { target } of entries) for (const term of blocks.get(target)) place(term, target);
+    });
+    document.querySelectorAll("[data-hover]").forEach((term, i) => {
+      const note = document.createElement("span");
+      note.className = "hover-note";
+      note.id = "hover-note-" + i;
+      note.setAttribute("role", "tooltip");
+      note.textContent = term.dataset.hover;
+      term.append(note);
+      term.setAttribute("aria-describedby", note.id);
+      if (!term.matches("a, button")) term.tabIndex = 0;
+      const block = blockOf(term);
+      blocks.set(block, [...(blocks.get(block) || []), term]);
+    });
+    for (const block of blocks.keys()) watch.observe(block);
+    document.fonts?.ready.then(() => blocks.forEach((terms, block) => terms.forEach(term => place(term, block))));
+    // Esc puts away the note of a focused term.
+    addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.activeElement?.matches("[data-hover]")) document.activeElement.blur();
+    });
+  }
+
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="shell">
+    <header class="site-header">
+      <a class="wordmark" href="../" aria-label="Maxwell Levit, home">Maxwell Levit</a>
+      <nav aria-label="Primary navigation">
+        <a href="../">Home</a>
+        <a href="../tools/">Tools</a>
+        <a href="../research/" aria-current="page">Research</a>
+        <a href="../teaching/">Teaching</a>
+        <a href="../ai-statement/">AI statement</a>
+        <a href="../about/">About me</a>
+      </nav>
+    </header>
+    <main id="content">
+<section class="page-intro">
+  <h1>Research</h1>
+</section>
+<div class="prose research">
+  <h2 id="my-research">My research</h2>
+<p>Most of my research can be described as the investigation of discrete, topologically motivated structures through algebraic invariants. Much of this comes from studying the eigenvalues of various adjacency matrices of graphs, where the graphs in question are discrete covering spaces.</p>
+<p>My PhD was in the Department of Combinatorics and Optimization at the University of Waterloo. With my supervisor <a href="https://www.math.uwaterloo.ca/~cgodsil/">Chris Godsil</a>, I studied highly structured discrete covering spaces with &ldquo;well-behaved spectral data&rdquo;.</p>
+<p>My first postdoctoral position was at Simon Fraser University with <a href="https://www.sfu.ca/~mohar/">Bojan Mohar</a> and <a href="https://www.sfu.ca/~lstacho/Ladislav_Stachos_site/About_Me.html">Ladislav Stacho</a>. Our work there split the focus from my PhD in two different directions: on the one hand, we studied digraphs with particularly well-behaved spectra; on the other hand, we studied the fascinatingly wild planar covers of minimal excluded minors for the projective plane.</p>
+<p>Currently, I am a postdoctoral researcher at York University with <a href="https://www.yorku.ca/ssachan/">Ada Chan</a>. Here I am working to gain a better understanding of the relationship between knot invariants, families of particularly regular graphs, and quantum isomorphisms between non-isomorphic graphs.</p>
+<p>If you are unsatisfied with these vague descriptions of my work, please see the links below for the full stories. If the story you are interested in is not yet available online, please reach out and I will happily tell it.</p>
+<h2 id="papers">Papers</h2>
+<h3 id="published">Published</h3>
+<ul>
+<li>
+<p><strong id="usra-paper-1">Hermitian adjacency matrices with at most three distinct eigenvalues.</strong>
+  Saieed Akbari, Jonathan Aloni, Maxwell Levit, Bojan Mohar and Steven Xia.
+  <em>Discrete Mathematics</em> 349(3) (2026), 114872.
+  <a href="https://doi.org/10.1016/j.disc.2025.114872">Journal</a> · <a href="https://arxiv.org/abs/2503.13781">arXiv</a></p>
+</li>
+<li>
+<p><strong>Graph covers with two new eigenvalues.</strong>
+  Chris Godsil, Maxwell Levit and Olha Silina.
+  <em>European Journal of Combinatorics</em> 93 (2021), 103280.
+  <a href="https://doi.org/10.1016/j.ejc.2020.103280">Journal</a> · <a href="https://arxiv.org/abs/2003.01221">arXiv</a></p>
+</li>
+<li>
+<p><strong>On Eulerian orientations of even-degree hypercubes.</strong>
+  L. Sunil Chandran, Joseph Cheriyan and Maxwell Levit.
+  <em>Operations Research Letters</em> 46(5) (2018), 553–556.
+  <a href="https://doi.org/10.1016/j.orl.2018.09.002">Journal</a> · <a href="https://arxiv.org/abs/1809.08507">arXiv</a></p>
+</li>
+</ul>
+<h3 id="submitted">Submitted</h3>
+<ul>
+<li>
+<p><strong>Orthogonal signed graphs of degree 5.</strong>
+  Maxwell Levit, Bojan Mohar and Behruz Tayfeh-Rezaie. 2026.
+  <a href="https://arxiv.org/abs/2609.08735">arXiv</a></p>
+</li>
+<li>
+<p><strong id="usra-paper-2">Spectrally symmetric orientations of graphs.</strong>
+  Saieed Akbari, Jonathan Aloni, Maxwell Levit, Bojan Mohar and Steven Xia. 2025.
+  <a href="https://arxiv.org/abs/2512.08049">arXiv</a></p>
+</li>
+</ul>
+<h3 id="arxiv-notes">arXiv notes</h3>
+<ul>
+<li><strong>Cayley graphs for extraspecial <em>p</em>-groups and a covering graph perspective on Huang&rsquo;s theorem.</strong>
+  Maxwell Levit. 2020.
+  <a href="https://arxiv.org/abs/2010.14634">arXiv</a></li>
+</ul>
+<h3 id="in-preparation">In preparation</h3>
+<ul>
+<li>
+<p><strong>On the structure of minimal counterexamples to Negami&rsquo;s conjecture.</strong>
+  Maxwell Levit, Bojan Mohar and Ladislav Stacho.</p>
+</li>
+<li>
+<p><strong>Linear bounds on minor-monotone graph parameters.</strong>
+  Maxwell Levit, Yanwen Luo and Bojan Mohar.</p>
+</li>
+<li>
+<p><strong>Hermitian spectra of tournaments.</strong>
+  Saieed Akbari, Jonathan Aloni, Maxwell Levit, Bojan Mohar and Seyed Ahmad Mojallal.</p>
+</li>
+<li>
+<p><strong>Covers of quantum graphs.</strong>
+  Adina Goldberg, Maxwell Levit and Junichiro Matsuda.</p>
+</li>
+<li>
+<p><strong>On the monodromy of the missing Moore graph.</strong>
+  Maxwell Levit.</p>
+</li>
+</ul>
+<h3 id="theses">Theses</h3>
+<ul>
+<li>
+<p><strong>Graph coverings with few eigenvalues or no short cycles.</strong>
+  PhD thesis, University of Waterloo, 2023.
+  <a href="https://hdl.handle.net/10012/19459">UWSpace</a></p>
+</li>
+<li>
+<p><strong>Extensions of Galvin&rsquo;s theorem.</strong>
+  MMath thesis, University of Waterloo, 2018.
+  <a href="https://hdl.handle.net/10012/13211">UWSpace</a></p>
+</li>
+</ul>
+<p class="hero-actions">
+  <a class="button primary" href="../cv.pdf">Download CV</a>
+</p>
+</div>
+    </main>
+    <footer class="site-footer">
+      <p>&copy; 2026 Maxwell Levit. All rights reserved.</p>
+      <p>Last updated December 2026</p>
+    </footer>
+  </div>
+</body>
+</html>

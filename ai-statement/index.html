@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Maxwell Levit's professional website.">
+  <title>AI Statement · Maxwell Levit</title>
+  <link rel="icon" href="../theme/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Lato:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+  <link rel="stylesheet" href="../theme/css/math-fonts.css">
+  <style>
+/* The look the sites and the website have in common: a dark palette on black, the three fonts,
+   the corner radius, and the move colours (r1 monogons, r2 bigons, r3 triangles). Each site's own
+   stylesheet follows this one in the page, so a site can override anything here, and adds its own
+   tokens and components. The fonts are loaded by fonts.html, and the math font by math_fonts.css.
+   Fonts: --font-serif for headings and display text; --font-math for math mode (numbers,
+   variables, equations), in Latin Modern, the LaTeX font; --font-ui for everything else.
+   Corners: --radius is the radius of a box. Smaller things are written as a fraction of it,
+   calc(var(--radius) * k), so changing --radius scales every corner together. */
+:root {
+  color-scheme: dark;
+  --bg: #000; --surface: #000; --ink: #e5e8ee; --muted: #98a1b0; --line: #2a303b;
+  --accent: #9a9dff; --accent-soft: #23254a;
+  --vert: #b4adc4; --bad: #d97c66; --strand: #4d5566;
+  --r1: #f0a43a; --r2: #3cc9a7; --r3: #a988f0;
+  --win: #2fd67a;  /* the success wash (a puzzle solved, a board filled): a vivid green */
+  /* the palette, by name: the Euclid page's colours, which the teaching pages share (Euclid takes them
+     in turn as --c0 … --c7, Modular Arithmetic uses red for a, blue for b and lavender for the answer) */
+  --blue: #62a8ea; --orange: #f0a43a; --teal: #3cc9a7; --red: #e8776d; --lavender: #a988f0;
+  --yellow: #e3c55e; --pink: #e98cc4; --green: #8fd16a; --magenta: #c755d1;
+  --font-serif: "Cormorant Garamond", "STIX Two Text", Garamond, Cambria, "Times New Roman", serif;
+  --font-math: "Latin Modern", "Latin Modern Roman", "Latin Modern Math", "CMU Serif", "STIX Two Text", "STIX Two Math", Cambria, serif;
+  --font-ui: "Lato", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+/* Hover text: <span data-hover="the note">term</span>. The term has a faint dotted underline, and
+   its note shows above it, small and muted, in room its line keeps for it (hover.js places it). */
+[data-hover] { position: relative; cursor: default; text-decoration: underline dotted 1px; text-underline-offset: .25em;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+[data-hover]:is(:hover, :focus) { text-decoration-color: var(--muted); }
+[data-hover]::before { content: "\2060"; font-size: 0; line-height: var(--hover-room, 0); vertical-align: calc(var(--hover-room, 0px) / 2); }
+.hover-note { position: absolute; width: max-content; font: 400 max(11px, min(.75em, 13px))/1.2 var(--font-ui); letter-spacing: normal; text-transform: none;
+  text-align: center; text-wrap: balance; white-space: normal; color: var(--muted); opacity: 0; visibility: hidden; pointer-events: none; user-select: none; transition: opacity .12s; }
+:is([data-hover]:hover, [data-hover]:focus) > .hover-note { opacity: 1; visibility: visible; }
+
+  </style>
+  <link rel="stylesheet" href="../theme/css/site.css">
+  <script>
+// Hover text: <span data-hover="the note">term</span>, anywhere in the text. The note shows above
+// the term on hover, keyboard focus or a tap. Its look is in theme.css; this makes the notes and
+// places them. A line holding a term is always a little taller, by exactly the room its note needs,
+// so a note never covers the line above and nothing moves when it shows. A note is centred on its
+// term, kept within its paragraph's width, and wraps (with room for each row) when it is wider.
+(() => {
+  const pen = document.createElement("canvas").getContext("2d");
+
+  // The paragraph, list item, cell, … whose width the note has to keep to.
+  function blockOf(term) {
+    let el = term.parentElement;
+    while (el.parentElement && /^(inline|contents)/.test(getComputedStyle(el).display)) el = el.parentElement;
+    return el;
+  }
+
+  function place(term, block) {
+    const first = term.getClientRects()[0];
+    if (!first) return;  // not shown: in a closed dialog, say
+    const note = term.lastElementChild, style = getComputedStyle(term), size = parseFloat(style.fontSize);
+    const box = getComputedStyle(block), outer = block.getBoundingClientRect();
+    const left = outer.left + block.clientLeft + parseFloat(box.paddingLeft);
+    const right = outer.left + block.clientLeft + block.clientWidth - parseFloat(box.paddingRight);
+    note.style.maxWidth = Math.floor(right - left) + "px";
+    const { width, height } = note.getBoundingClientRect();
+    const x = Math.max(left, Math.min(first.left + first.width / 2 - width / 2, right - width));
+    // The gap inside the top of the letters' box is blank, so the note reaches a little way into it.
+    const overlap = size * 0.125;
+    note.style.left = x - first.left + "px";
+    note.style.top = overlap - height + "px";
+    // The line reaches up from the baseline to the note's top (less the blank above its letters).
+    pen.font = style.font;
+    const ascent = pen.measureText("x").fontBoundingBoxAscent || size;
+    term.style.setProperty("--hover-room", ascent - overlap + height - size * 0.12 + "px");
+  }
+
+  function start() {
+    const blocks = new Map();
+    const watch = new ResizeObserver(entries => {
+      for (const { target } of entries) for (const term of blocks.get(target)) place(term, target);
+    });
+    document.querySelectorAll("[data-hover]").forEach((term, i) => {
+      const note = document.createElement("span");
+      note.className = "hover-note";
+      note.id = "hover-note-" + i;
+      note.setAttribute("role", "tooltip");
+      note.textContent = term.dataset.hover;
+      term.append(note);
+      term.setAttribute("aria-describedby", note.id);
+      if (!term.matches("a, button")) term.tabIndex = 0;
+      const block = blockOf(term);
+      blocks.set(block, [...(blocks.get(block) || []), term]);
+    });
+    for (const block of blocks.keys()) watch.observe(block);
+    document.fonts?.ready.then(() => blocks.forEach((terms, block) => terms.forEach(term => place(term, block))));
+    // Esc puts away the note of a focused term.
+    addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.activeElement?.matches("[data-hover]")) document.activeElement.blur();
+    });
+  }
+
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="shell">
+    <header class="site-header">
+      <a class="wordmark" href="../" aria-label="Maxwell Levit, home">Maxwell Levit</a>
+      <nav aria-label="Primary navigation">
+        <a href="../">Home</a>
+        <a href="../tools/">Tools</a>
+        <a href="../research/">Research</a>
+        <a href="../teaching/">Teaching</a>
+        <a href="../ai-statement/" aria-current="page">AI statement</a>
+        <a href="../about/">About me</a>
+      </nav>
+    </header>
+    <main id="content">
+<section class="page-intro">
+  <h1>AI Statement</h1>
+</section>
+<div class="prose">
+  <p>I write this in late November of 2026: a daunting moment in our collective history, in which the ramifications of artificial intelligence feel both nascent and cataclysmic.</p>
+<p>1. Every &ldquo;research mathematician&rdquo; is having to come to terms with the fact that machines are quickly becoming better at theorem-proving than we are. Moreover, they may soon be better than us at other aspects of the mathematical profession too. All of this threatens to be quite destabilizing for the profession.</p>
+<p>For my own personal, professional, mathematical journey, this is a very exciting turn of events. The proving of new theorems has never been my primary mathematical goal. Yes, there is a certain thrill of feeling that one is the first person to encounter a particular vista of mathematical truth, and I will miss the exhilaration and motivation derived from that &ldquo;firstness&rdquo;. But I will not miss the anxiety, discomfort, and feelings of competitiveness that come with the race to be first. I had always accepted this competitiveness as a necessary evil in the structure of the mathematical profession and tried my best to live within it despite my extremely non-competitive nature. So personally, I am very excited for the shift in tone that many mathematicians are considering, where &ldquo;first proof&rdquo; holds less weight than, say, &ldquo;digestible explanation&rdquo; or &ldquo;beautiful interpretation&rdquo;. Of course, we may eventually find that the machines are also capable of producing these other forms of mathematics, but the reception to current AI from other fields (art, the humanities) suggests that mathematicians of the future may find meaning in the human aspects of our discipline.</p>
+<p>This shift in perspective started for me when OpenAI proved the cycle double cover conjecture in July, and began to crystallize with the massive deluge of mathematics of October 6th. Among the many astonishing results shared on that date was a proof of Barnette&rsquo;s conjecture, which I had spent a great deal of time playing with in 2023–2025. With one of my postdoctoral supervisors, I spent hours at the board trying myriad strategies to investigate the problem. I wrote large amounts of code (with the help of a young Claude) to visualize and play with examples of Barnette graphs. While doing this, I began to get inklings of a puzzle game that could be played on Barnette graphs, in which one employed our strategies for finding Hamiltonian cycles, but I never worked on it very much, feeling that a) the time would be better spent trying to prove the conjecture directly, and b) releasing such a game could lead others to use my work, depriving me of the opportunity to prove the thing myself.</p>
+<p>When October 6th came, and I found Barnette&rsquo;s conjecture among the problems &ldquo;plucked&rdquo;, I was surprised to find that my reaction was one of relief: now I had license to work on my game without feeling guilty. An early version of the boards on which that game will be played is <a href="../tools/barnette/">here</a>. The process of designing it into a proper game is relaxed and ongoing. I learned a lot about myself from my reaction to October 6th. Another type of person would have immediately dug into the OpenAI proof, with the intent to digest it and prepare a more human argument. Indeed, there is an interesting-looking paper by <a href="https://arxiv.org/abs/2610.30490">Li</a> doing just that, and I will read it eventually, but I am in no rush. In the meantime, I am much more interested in building <a href="../tools/">tools and toys</a> to explore mathematics using the new technology at my disposal.</p>
+<p>2. I have always loved games and puzzles, and I have always loved the playful and visual aspects of mathematics the most. Over the years I have drawn hundreds of little mathematical diagrams, and built dozens of &ldquo;packages of examples&rdquo; in SageMath and Python. Throughout, I always wished that I had the training as a programmer to extend these drawings and snippets of code into something beautiful, interactive, and useful to others. I&rsquo;d been planning to do that for a long, long time: &ldquo;Now that I&rsquo;m done with college, I&rsquo;ll go back and learn JavaScript&rdquo;; &ldquo;After my PhD, I&rsquo;ll go back and learn some animation tools&rdquo;; &ldquo;Once this postdoc is over....&rdquo;</p>
+<p>We know what actually happened, though I certainly wouldn&rsquo;t have believed it if you had told me even four years ago: the technology has gotten so good that I can make the things I want with only the piecemeal, mostly self-taught programming skills that have gotten me this far. What&rsquo;s more, the technology is actually teaching me how to write better code by example and iteration, my favorite way to learn!</p>
+<p>I have had some very practical opportunities to implement my new tools already, as I am teaching an &ldquo;Introduction to Proofs&rdquo; course this term. A few of the tools that I have built were designed specifically for my students, to help them learn concepts such as <a href="../tools/functions/">bijective functions</a> and the <a href="../tools/euclid/">Euclidean algorithm</a>. The reception in class to these tools has been very positive.</p>
+<p>1+2: With the above in mind, my path forward seems clear. Now more than ever, the world is going to need human mathematicians with a strong sense of purpose and vision. If we are to embrace certain inevitable changes to our profession, we must be critical of exactly what we are trying to do, why we are trying to do it, and why humans should be the ones doing it. In this same moment when many mathematicians are struggling with these questions, I have been given the tools to make my answer extremely clear: I want to build the interfaces by which humans can see mathematics more clearly. I want to give people with limited technical backgrounds in math the ability to learn through play, to puzzle things out and enjoy. I want to share the (now more than ever) abundant beauty of mathematics with anyone who wants to see it, touch it, know it.</p>
+</div>
+    </main>
+    <footer class="site-footer">
+      <p>&copy; 2026 Maxwell Levit. All rights reserved.</p>
+      <p>Last updated December 2026</p>
+    </footer>
+  </div>
+</body>
+</html>

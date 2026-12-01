@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Maxwell Levit's professional website.">
+  <title>Maxwell Levit · Mathematics</title>
+  <link rel="icon" href="./theme/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Lato:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+  <link rel="stylesheet" href="./theme/css/math-fonts.css">
+  <style>
+/* The look the sites and the website have in common: a dark palette on black, the three fonts,
+   the corner radius, and the move colours (r1 monogons, r2 bigons, r3 triangles). Each site's own
+   stylesheet follows this one in the page, so a site can override anything here, and adds its own
+   tokens and components. The fonts are loaded by fonts.html, and the math font by math_fonts.css.
+   Fonts: --font-serif for headings and display text; --font-math for math mode (numbers,
+   variables, equations), in Latin Modern, the LaTeX font; --font-ui for everything else.
+   Corners: --radius is the radius of a box. Smaller things are written as a fraction of it,
+   calc(var(--radius) * k), so changing --radius scales every corner together. */
+:root {
+  color-scheme: dark;
+  --bg: #000; --surface: #000; --ink: #e5e8ee; --muted: #98a1b0; --line: #2a303b;
+  --accent: #9a9dff; --accent-soft: #23254a;
+  --vert: #b4adc4; --bad: #d97c66; --strand: #4d5566;
+  --r1: #f0a43a; --r2: #3cc9a7; --r3: #a988f0;
+  --win: #2fd67a;  /* the success wash (a puzzle solved, a board filled): a vivid green */
+  /* the palette, by name: the Euclid page's colours, which the teaching pages share (Euclid takes them
+     in turn as --c0 … --c7, Modular Arithmetic uses red for a, blue for b and lavender for the answer) */
+  --blue: #62a8ea; --orange: #f0a43a; --teal: #3cc9a7; --red: #e8776d; --lavender: #a988f0;
+  --yellow: #e3c55e; --pink: #e98cc4; --green: #8fd16a; --magenta: #c755d1;
+  --font-serif: "Cormorant Garamond", "STIX Two Text", Garamond, Cambria, "Times New Roman", serif;
+  --font-math: "Latin Modern", "Latin Modern Roman", "Latin Modern Math", "CMU Serif", "STIX Two Text", "STIX Two Math", Cambria, serif;
+  --font-ui: "Lato", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+/* Hover text: <span data-hover="the note">term</span>. The term has a faint dotted underline, and
+   its note shows above it, small and muted, in room its line keeps for it (hover.js places it). */
+[data-hover] { position: relative; cursor: default; text-decoration: underline dotted 1px; text-underline-offset: .25em;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+[data-hover]:is(:hover, :focus) { text-decoration-color: var(--muted); }
+[data-hover]::before { content: "\2060"; font-size: 0; line-height: var(--hover-room, 0); vertical-align: calc(var(--hover-room, 0px) / 2); }
+.hover-note { position: absolute; width: max-content; font: 400 max(11px, min(.75em, 13px))/1.2 var(--font-ui); letter-spacing: normal; text-transform: none;
+  text-align: center; text-wrap: balance; white-space: normal; color: var(--muted); opacity: 0; visibility: hidden; pointer-events: none; user-select: none; transition: opacity .12s; }
+:is([data-hover]:hover, [data-hover]:focus) > .hover-note { opacity: 1; visibility: visible; }
+
+  </style>
+  <link rel="stylesheet" href="./theme/css/site.css">
+  <script>
+// Hover text: <span data-hover="the note">term</span>, anywhere in the text. The note shows above
+// the term on hover, keyboard focus or a tap. Its look is in theme.css; this makes the notes and
+// places them. A line holding a term is always a little taller, by exactly the room its note needs,
+// so a note never covers the line above and nothing moves when it shows. A note is centred on its
+// term, kept within its paragraph's width, and wraps (with room for each row) when it is wider.
+(() => {
+  const pen = document.createElement("canvas").getContext("2d");
+
+  // The paragraph, list item, cell, … whose width the note has to keep to.
+  function blockOf(term) {
+    let el = term.parentElement;
+    while (el.parentElement && /^(inline|contents)/.test(getComputedStyle(el).display)) el = el.parentElement;
+    return el;
+  }
+
+  function place(term, block) {
+    const first = term.getClientRects()[0];
+    if (!first) return;  // not shown: in a closed dialog, say
+    const note = term.lastElementChild, style = getComputedStyle(term), size = parseFloat(style.fontSize);
+    const box = getComputedStyle(block), outer = block.getBoundingClientRect();
+    const left = outer.left + block.clientLeft + parseFloat(box.paddingLeft);
+    const right = outer.left + block.clientLeft + block.clientWidth - parseFloat(box.paddingRight);
+    note.style.maxWidth = Math.floor(right - left) + "px";
+    const { width, height } = note.getBoundingClientRect();
+    const x = Math.max(left, Math.min(first.left + first.width / 2 - width / 2, right - width));
+    // The gap inside the top of the letters' box is blank, so the note reaches a little way into it.
+    const overlap = size * 0.125;
+    note.style.left = x - first.left + "px";
+    note.style.top = overlap - height + "px";
+    // The line reaches up from the baseline to the note's top (less the blank above its letters).
+    pen.font = style.font;
+    const ascent = pen.measureText("x").fontBoundingBoxAscent || size;
+    term.style.setProperty("--hover-room", ascent - overlap + height - size * 0.12 + "px");
+  }
+
+  function start() {
+    const blocks = new Map();
+    const watch = new ResizeObserver(entries => {
+      for (const { target } of entries) for (const term of blocks.get(target)) place(term, target);
+    });
+    document.querySelectorAll("[data-hover]").forEach((term, i) => {
+      const note = document.createElement("span");
+      note.className = "hover-note";
+      note.id = "hover-note-" + i;
+      note.setAttribute("role", "tooltip");
+      note.textContent = term.dataset.hover;
+      term.append(note);
+      term.setAttribute("aria-describedby", note.id);
+      if (!term.matches("a, button")) term.tabIndex = 0;
+      const block = blockOf(term);
+      blocks.set(block, [...(blocks.get(block) || []), term]);
+    });
+    for (const block of blocks.keys()) watch.observe(block);
+    document.fonts?.ready.then(() => blocks.forEach((terms, block) => terms.forEach(term => place(term, block))));
+    // Esc puts away the note of a focused term.
+    addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.activeElement?.matches("[data-hover]")) document.activeElement.blur();
+    });
+  }
+
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="shell">
+    <header class="site-header">
+      <nav aria-label="Primary navigation">
+        <a href="./" aria-current="page">Home</a>
+        <a href="./tools/">Tools</a>
+        <a href="./research/">Research</a>
+        <a href="./teaching/">Teaching</a>
+        <a href="./ai-statement/">AI statement</a>
+        <a href="./about/">About me</a>
+      </nav>
+    </header>
+    <main id="content">
+<section class="hero">
+  <div class="hero-copy">
+    <h1>Maxwell Levit</h1>
+    <p>Hello! Welcome to my website. Thanks for visiting. Here you can find my mathematical tools, toys, puzzles, and games. You can also find out more about my research, my teaching, my thoughts on AI, and myself. </p>
+<p>-Max</p>
+  </div>
+  <div class="tool-dots" aria-label="Tools">
+    <a class="tool-dot" href="./tools/euclid/" aria-label="The Euclidean Algorithm" title="The Euclidean Algorithm"><img src="./images/home/euclid.png" alt=""></a>
+    <a class="tool-dot" href="./tools/ors/" aria-label="Orthogonal Signed Graphs" title="Orthogonal Signed Graphs"><img src="./images/home/ors.png" alt=""></a>
+    <a class="tool-dot" href="./tools/venn/" aria-label="Venn Subsets" title="Venn Subsets"><img src="./images/home/venn.png" alt=""></a>
+    <a class="tool-dot" href="./tools/knautilus/" aria-label="Knautilus" title="Knautilus"><img src="./images/home/knautilus.png" alt=""></a>
+    <a class="tool-dot" href="./tools/fano/" aria-label="Fano" title="Fano"><img src="./images/home/fano.png" alt=""></a>
+    <a class="tool-dot" href="./tools/functions/" aria-label="Functions" title="Functions"><img src="./images/home/functions.png" alt=""></a>
+    <a class="tool-dot" href="./tools/barnette/" aria-label="Barnette Graphs" title="Barnette Graphs"><img src="./images/home/barnette.png" alt=""></a>
+    <a class="tool-dot" href="./tools/fanotiles/" aria-label="Fano Tiles" title="Fano Tiles"><img src="./images/home/fanotiles.png" alt=""></a>
+    <a class="tool-dot" href="./tools/epifanov/" aria-label="Epifanov Reductions" title="Epifanov Reductions"><img src="./images/home/epifanov.png" alt=""></a>
+    <p class="tool-dots-hint">click us!</p>
+  </div>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>&copy; 2026 Maxwell Levit. All rights reserved.</p>
+      <p>Last updated December 2026</p>
+    </footer>
+  </div>
+</body>
+</html>
